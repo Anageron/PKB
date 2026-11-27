@@ -40,8 +40,8 @@
 | Технология | Роль |
 |---|---|
 | NestJS + TypeScript | Фреймворк: модули, DI, структура |
-| PostgreSQL 15 + TypeORM | Данные и ORM |
-| pgvector | Векторный поиск поверх той же БД |
+| PostgreSQL 17 + TypeORM | Данные и ORM |
+| pgvector | Векторный поиск поверх той же БД (входит в образ `pgvector/pgvector:pg17`) |
 | Passport JWT + bcrypt | Аутентификация |
 | @nestjs/swagger | OpenAPI-спецификация API |
 | Jest | Тесты |
@@ -60,7 +60,8 @@
 
 ### Инфраструктура
 
-Docker Compose (PostgreSQL). Монорепо: `backend/`, `frontend/`, `openspec/`.
+Docker Compose (PostgreSQL 17 + pgvector). Монорепо: `backend/`, `frontend/`, `openspec/`.
+Файл окружения базы — `backend/docker-compose.yml`, конфигурация подключения — `backend/.env`.
 
 ## Статус
 
@@ -76,6 +77,8 @@ Docker Compose (PostgreSQL). Монорепо: `backend/`, `frontend/`, `openspe
 Бэкенд ещё не поднят. После фазы 1–2:
 
 ```bash
-docker compose up -d   # PostgreSQL
-npm run start:dev      # в backend/
+cd backend
+cp .env.example .env       # заполнить значениями со своей машины
+docker compose up -d       # PostgreSQL 17 + pgvector, порт только на 127.0.0.1
+npm run start:dev          # бэкенд (после фазы 2)
 ```
