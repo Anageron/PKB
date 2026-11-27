@@ -6,7 +6,7 @@ context: |
   Keep OpenSpec structural headings and SHALL/MUST keywords in English.
 
   Проект: PKB (Personal Knowledge Base) — учебная персональная база знаний, не прод.
-  Монорепо: backend/ (NestJS, TypeScript, TypeORM, PostgreSQL 15 + pgvector),
+  Монорепо: backend/ (NestJS, TypeScript, TypeORM, PostgreSQL 17 + pgvector),
   frontend/ (React 18, Vite, TypeScript), openspec/ (артефакты SDD).
   План разработки по 16 фазам: .docs/dev-plan-phases.md; обзор стека и процесса:
   .docs/dev-plan-abstract.md. Одно изменение OpenSpec = одна или несколько
