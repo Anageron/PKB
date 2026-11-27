@@ -28,3 +28,6 @@ Desktop.ini
 SCRATCHPAD.md
 AGENTS.md
 .docs/
+
+# Песочница для экспериментов (не часть проекта)
+playground/
