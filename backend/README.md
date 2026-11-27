@@ -1,0 +1,82 @@
+# Backend
+
+## База данных (Фаза 1)
+
+PostgreSQL 17 с расширением pgvector поднимается этим каталогом через `docker-compose.yml`.
+Нужен запущенный Docker Desktop: команды падают с ошибкой соединения, если демон не поднят.
+
+Настройка в один раз:
+
+```bash
+cd backend
+cp .env.example .env      # заполнить POSTGRES_USER, POSTGRES_DB, POSTGRES_PASSWORD
+```
+
+Запуск и проверка:
+
+```bash
+docker compose config                 # разобрать файл без запуска; видно итоговые имена и порты
+docker compose up -d                  # поднять базу
+docker compose ps                     # дождаться STATUS: healthy (не просто Up)
+docker compose exec db psql -U pkb -d pkb -c "SELECT version();"
+docker compose exec db psql -U pkb -d pkb -c "CREATE EXTENSION IF NOT EXISTS vector;"
+```
+
+Остановка:
+
+```bash
+docker compose stop                   # остановить, контейнер и том остаются
+docker compose down                   # удалить контейнер и сеть; ДАННЫЕ остаются в томе pkb_pgdata
+docker compose down -v                # УДАЛЯЕТ ТОМ ВМЕСТЕ С ДАННЫМИ. Сначала резервная копия.
+```
+
+`-v` отличается от обычной `down` ровно одной удалённой сущностью — томом. В выводе это видно
+по строке `Volume pkb_pgdata Removed`. Проверить том:
+
+```bash
+docker volume inspect pkb_pgdata
+```
+
+Физически данные лежат внутри виртуальной машины Docker (WSL2), а не папкой на `C:`; в проводнике
+их не открыть, поэтому копия делается через `pg_dump` (ниже).
+
+`up -d` возвращает управление ДО того, как база готова принимать подключения: при первичной
+инициализации нового тома на это уходит 20–60 секунд, и команды `psql` в этом окне возвращают
+`No such file or directory` на сокет. Поэтому между `up -d` и любой работой с базой смотрят
+`docker compose ps` (статус `healthy`).
+
+## Резервная копия
+
+Дамп обязателен перед любой операцией с `-v` и перед миграциями фазы 3. Каталог `backups/`
+игнорируется git (правило в `backups/.gitignore`), чтобы копии не попадали в историю.
+
+Выгрузить работающую базу:
+
+```bash
+docker compose exec db pg_dump -U pkb -d pkb -Fc --no-owner -f /tmp/pkb-latest.dump
+docker compose cp db:/tmp/pkb-latest.dump ./backups/pkb-latest.dump
+docker compose exec db rm /tmp/pkb-latest.dump
+```
+
+Проверить копию, не подключаясь к серверу (версия сервера и список объектов):
+
+```bash
+docker compose cp ./backups/pkb-latest.dump db:/tmp/check.dump
+docker compose exec db pg_restore -l /tmp/check.dump
+docker compose exec db rm /tmp/check.dump
+```
+
+Восстановить на чистую базу (порядок команд предполагает пустой том после `down -v`):
+
+```bash
+docker compose down -v
+docker compose up -d
+docker compose ps                                  # ждать healthy
+docker compose cp ./backups/pkb-latest.dump db:/tmp/restore.dump
+docker compose exec db pg_restore -U pkb -d pkb --no-owner /tmp/restore.dump
+docker compose exec db rm /tmp/restore.dump
+```
+
+Формат `-Fc` (custom) выбран потому, что он читается `pg_restore` без подключения к серверу и
+переносится на более новую масть PostgreSQL — то же самое годится и для будущей смены версии сервера.
+Плоский SQL-дамп нужен, если файл предстоит читать глазами: тот же `pg_dump` без `-Fc`.

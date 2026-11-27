@@ -1,0 +1,52 @@
+# Локальное окружение PostgreSQL для бэкенда PKB (Фаза 1).
+# Запуск, подключение и резервные копии описаны в README.md этого каталога.
+
+# Имя проекта задаёт префикс ресурсов: том pgdata ниже станет pkb_pgdata.
+# Без него Docker берёт имя папки (backend_); такие имена совпадают у разных проектов
+# на одной машине, и второй проект молча сядет на чужие данные.
+name: pkb
+
+services:
+  db:
+    # PostgreSQL 17 + готовое расширение vector.
+    # Ставить vector позже через apt внутри контейнера нельзя: это слой записи контейнера,
+    # а docker compose down его удаляет вместе с контейнером.
+    image: pgvector/pgvector:pg17
+
+    # Возвращается после старта Docker Desktop / перезагрузки машины.
+    # К команде down отношения не имеет: она удаляет контейнер намеренно.
+    restart: unless-stopped
+
+    environment:
+      # :? — падать сразу и с именем переменной. Без него Compose подставит пустую строку,
+      # и ошибка будет от образа postgres («superuser password is not specified»),
+      # а не про отсутствующий backend/.env.
+      POSTGRES_USER: ${POSTGRES_USER:?не задан — скопируй backend/.env.example в backend/.env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?не задан — скопируй backend/.env.example в backend/.env}
+      POSTGRES_DB: ${POSTGRES_DB:?не задан — скопируй backend/.env.example в backend/.env}
+
+    ports:
+      # 127.0.0.1 обязательно: без адреса Docker публикует порт на всех интерфейсах,
+      # и ноутбук в общей сети отдаёт PostgreSQL наружу.
+      # Хост-порт берётся из того же POSTGRES_PORT, который читает приложение.
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+    healthcheck:
+      # $$POSTGRES_USER означает подстановку shell'ом ВНУТРИ контейнера из environment:,
+      # а не разбором Compose. Второй вариант превращает команду в pg_isready -U  -d ,
+      # если .env не подхвачен. Проверено на этой машине:
+      #   docker inspect pkb-db-1 --format '{{json .Config.Healthcheck.Test}}'
+      #   -> ["CMD-SHELL","pg_isready -U $POSTGRES_USER -d $POSTGRES_DB"]  (compose v2.40.3)
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      # Первая инициализация кластера дольше, чем просто запуск сервера: в это время
+      # база отказывается принимать подключения штатно.
+      start_period: 60s
+
+volumes:
+  pgdata:
