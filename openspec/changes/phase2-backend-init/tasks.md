@@ -19,16 +19,16 @@
 ## 1. Подготовка окружения
 
 - [x] 1.1 Node 26.13.1 (LTS) подключён через nvm-windows — проверка: `node -v` показывает 26.13.1 (CLI v12 требует 22.22.3+ / 24.15+ / 26+)
-- [ ] 1.2 Обновить глобальный CLI: `npm i -g @nestjs/cli@latest` — проверка: `nest --version` показывает 12.x
-- [ ] 1.3 Проверить `nest new --help`: точные флаги неинтерактивного выбора ESM и npm — проверка: команда скаффолдинга записана и не требует интерактивного ввода
+- [x] 1.2 Обновить глобальный CLI: `npm i -g @nestjs/cli@latest` — проверка: `nest --version` показывает 12.x
+- [x] 1.3 Проверить `nest new --help`: точные флаги неинтерактивного выбора ESM и npm — проверка: команда скаффолдинга записана и не требует интерактивного ввода
 
 ## 2. Скаффолдинг и очистка (план 2.1, D2)
 
-- [ ] 2.1 `nest new` во временную папку (npm, ESM-вариант) — проверка: в шаблоне `package.json` с `"type": "module"`, Vitest, oxlint, tsconfig `nodenext`, `strict: true`
-- [ ] 2.2 Перенести сгенерированные файлы в `backend/`, сохранив артефакты фазы 1 — проверка: `docker-compose.yml`, `.env`, `.env.example`, `backups/`, README не изменены (`git diff` по ним пуст)
-- [ ] 2.3 Удалить hello-world (`app.controller.ts`, `app.service.ts`, `app.controller.spec.ts`) и шаблонный README — проверка: в `src/` только `app.module.ts` и `main.ts`
-- [ ] 2.4 Создать `src/common/`, `src/config/`; зафиксировать Node в `engines`/`.nvmrc` — проверка: `npm install` и `npm run build` в `backend/` проходят
-- [ ] 2.5 Убедиться, что корневой `.gitignore` покрывает `node_modules/`, `dist/`, `.env`, `logs/` — проверка: `git status` не показывает их как untracked
+- [x] 2.1 `nest new` во временную папку (npm, ESM-вариант) — проверка: в шаблоне `package.json` с `"type": "module"`, Vitest, oxlint, tsconfig `nodenext`, `strict: true`
+- [x] 2.2 Перенести сгенерированные файлы в `backend/`, сохранив артефакты фазы 1 — проверка: `docker-compose.yml`, `.env`, `.env.example`, `backups/`, README не изменены (`git diff` по ним пуст)
+- [x] 2.3 Удалить hello-world (`app.controller.ts`, `app.service.ts`, `app.controller.spec.ts`) и шаблонный README — проверка: в `src/` только `app.module.ts` и `main.ts`
+- [x] 2.4 Создать `src/common/`, `src/config/`; зафиксировать Node в `engines`/`.nvmrc` — проверка: `npm install` и `npm run build` в `backend/` проходят
+- [x] 2.5 Убедиться, что корневой `.gitignore` покрывает `node_modules/`, `dist/`, `.env`, `logs/` — проверка: `git status` не показывает их как untracked
 
 ## 3. Зависимости (план 2.2, D1/D3/D4/D7)
 
