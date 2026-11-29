@@ -32,7 +32,7 @@
 
 ## 3. Зависимости (план 2.2, D1/D3/D4/D7)
 
-- [ ] 3.1 Установить `@nestjs/typeorm@12`, `typeorm@1.1.3`, `pg`, `@nestjs/config@12`, `zod`, `@nestjs/swagger@12`, `pino`, `nestjs-pino`, `pino-http`, `pino-pretty` (dev) — проверка: `npm ls` без peer-конфликтов; `class-validator`, `class-transformer`, `swagger-ui-express` отсутствуют
+- [x] 3.1 Установить `@nestjs/typeorm@12`, `typeorm@1.1.3`, `pg`, `@nestjs/config@12`, `zod`, `@nestjs/swagger@12`, `pino`, `nestjs-pino`, `pino-http`, `pino-pretty` (dev) — проверка: `npm ls` без peer-конфликтов; `class-validator`, `class-transformer`, `swagger-ui-express` отсутствуют
 
 ## 4. Конфигурация (план 2.3, D3/D9)
 
