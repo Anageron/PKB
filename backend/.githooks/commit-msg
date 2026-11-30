@@ -1,0 +1,13 @@
+#!/usr/bin/env sh
+# Проверка сообщения коммита через commitlint.
+# Git вызывает хуки из корня репозитория, а конфиг и зависимости commitlint лежат
+# в backend/ — поэтому: (1) превращаем путь к файлу сообщения в абсолютный,
+# (2) переходим в backend, (3) запускаем проверку.
+top="$(git rev-parse --show-toplevel)"
+msg="$1"
+case "$msg" in
+  /* | [A-Za-z]:*) : ;;          # путь уже абсолютный
+  *) msg="$top/$1" ;;            # относительный — считаем от корня репозитория
+esac
+cd "$top/backend" || exit 1
+exec node_modules/.bin/commitlint --edit "$msg"
