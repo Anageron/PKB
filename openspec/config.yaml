@@ -5,14 +5,13 @@ context: |
   All artifacts must be written in ru.
   Keep OpenSpec structural headings and SHALL/MUST keywords in English.
 
-  Проект: PKB (Personal Knowledge Base) — учебная персональная база знаний, не прод.
+  Проект: PKB (Personal Knowledge Base) — персональная база знаний.
   Монорепо: backend/ (NestJS, TypeScript, TypeORM, PostgreSQL 17 + pgvector),
   frontend/ (React 18, Vite, TypeScript), openspec/ (артефакты SDD).
   План разработки по 16 фазам: .docs/dev-plan-phases.md; обзор стека и процесса:
   .docs/dev-plan-abstract.md. Одно изменение OpenSpec = одна или несколько
   подпунктов фазы; в proposal.md указывать номер фазы.
-  Пользователь обязательно ревьюит артефакты до apply. Проект обучающий:
-  агент объясняет принимаемые решения, а не просто выполняет.
+  Пользователь обязательно ревьюит артефакты до apply.
   playground/ — временная песочница, не часть проекта.
   Агент даёт короткие proactive-рекомендации без просьбы: перед реализацией —
   напомнить про новую сессию (чистый контекст); при нехватке актуальных фактов —
