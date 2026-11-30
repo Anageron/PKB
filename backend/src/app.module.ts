@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { createDataSourceWithRetry, createTypeOrmOptions } from './config/database.config.js';
 import { envSchema } from './config/env.schema.js';
 
 @Module({
@@ -11,6 +13,14 @@ import { envSchema } from './config/env.schema.js';
     ConfigModule.forRoot({
       isGlobal: true,
       validationSchema: envSchema,
+    }),
+    // Подключение к БД с повторными попытками на старте (спека «Устойчивое
+    // подключение», D4 фазы 1). Координаты — только из ConfigService;
+    // цикл retry — в createDataSourceWithRetry (src/config/database.config.ts).
+    TypeOrmModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: createTypeOrmOptions,
+      dataSourceFactory: createDataSourceWithRetry,
     }),
   ],
   controllers: [],
