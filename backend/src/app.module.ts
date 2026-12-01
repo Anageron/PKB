@@ -1,8 +1,11 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { LoggerModule } from 'nestjs-pino';
 import { createDataSourceWithRetry, createTypeOrmOptions } from './config/database.config.js';
 import { envSchema } from './config/env.schema.js';
+import type { Env } from './config/env.schema.js';
+import { createPinoHttpOptions } from './config/logger.config.js';
 
 @Module({
   imports: [
@@ -13,6 +16,18 @@ import { envSchema } from './config/env.schema.js';
     ConfigModule.forRoot({
       isGlobal: true,
       validationSchema: envSchema,
+    }),
+    // Структурированное логирование (спека «Структурированное логирование»,
+    // D7): pino + pino-http (логи запросов монтирует сам LoggerModule).
+    // Уровень и цели вывода — из env через createPinoHttpOptions (7.1–7.2).
+    LoggerModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => ({
+        pinoHttp: createPinoHttpOptions({
+          NODE_ENV: config.getOrThrow<Env['NODE_ENV']>('NODE_ENV'),
+          LOG_LEVEL: config.get<Env['LOG_LEVEL']>('LOG_LEVEL'),
+        }),
+      }),
     }),
     // Подключение к БД с повторными попытками на старте (спека «Устойчивое
     // подключение», D4 фазы 1). Координаты — только из ConfigService;

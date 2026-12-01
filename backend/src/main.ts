@@ -1,11 +1,19 @@
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module.js';
 import type { Env } from './config/env.schema.js';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  // bufferLogs: старт-логи Nest копятся, пока логгер не подключён, и
+  // сливаются после useLogger (канонический приём nestjs-pino, README) —
+  // иначе системные строки инициализации уйдут дефолтным ConsoleLogger.
+  const app = await NestFactory.create(AppModule, { bufferLogs: true });
+  // Дефолтный логгер Nest заменяется на pino (D7): все this.logger.* и
+  // системные логи идут в JSON-поток. До listen()/init() — иначе буфер
+  // сольётся в старый логгер.
+  app.useLogger(app.get(Logger));
 
   // URL-схема (design.md D6): бизнес-маршруты — под /api, /health — вне
   // префикса. exclude ссылаётся на маршрут будущего HealthController
