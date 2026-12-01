@@ -50,8 +50,8 @@
 
 ## 6. Swagger и URL-схема (план 2.5, D5/D6)
 
-- [ ] 6.1 `main.ts`: `setGlobalPrefix('api', { exclude: ['health'] })`; `DocumentBuilder` (title PKB API, version, description); `SwaggerModule.setup('api/docs', app, documentFactory, { jsonDocumentUrl: 'api-json' })`, документ — фабрикой — проверка: `GET /api/docs` отдаёт HTML, `GET /api-json` отдаёт валидный OpenAPI JSON, в спеке есть путь `/health`
-- [ ] 6.2 Зафиксировать в README: нативная конвертация Zod → OpenAPI проверится на первом DTO в фазе 3 — проверка: заметка в `backend/README.md` (в фазе 2 бизнес-эндпоинтов со схемами нет)
+- [x] 6.1 `main.ts`: `setGlobalPrefix('api', { exclude: ['health'] })`; `DocumentBuilder` (title PKB API, version, description); `SwaggerModule.setup('api/docs', app, documentFactory, { jsonDocumentUrl: 'api-json' })`, документ — фабрикой — проверка: `GET /api/docs` отдаёт HTML, `GET /api-json` отдаёт валидный OpenAPI JSON (проверено 01.12). Проверка «в спеке есть путь `/health`» перенесена в 9.1: в фазе 2 нет ни одного контроллера, `paths` в документе пуст (решение пользователя от 01.12)
+- [x] 6.2 Зафиксировать в README: нативная конвертация Zod → OpenAPI проверится на первом DTO в фазе 3 — проверка: заметка в `backend/README.md` (в фазе 2 бизнес-эндпоинтов со схемами нет)
 
 ## 7. Логирование (план 2.6, D7)
 
@@ -67,7 +67,7 @@
 
 ## 9. Health check (план 2.8, D8)
 
-- [ ] 9.1 `HealthController` `GET /health` (вне префикса): `SELECT 1` через DataSource; 200 `{status: "ok", timestamp}`; при ошибке БД — 503, статус отличен от ok — проверка: curl при работающей БД отдаёт 200 ok
+- [ ] 9.1 `HealthController` `GET /health` (вне префикса): `SELECT 1` через DataSource; 200 `{status: "ok", timestamp}`; при ошибке БД — 503, статус отличен от ok — проверка: curl при работающей БД отдаёт 200 ok; **дополнительно (перенесено из 6.1): `/health` появляется в специ `/api-json` вне префикса `/api`**
 - [ ] 9.2 Остановить БД и запросить `/health` — проверка: 503, статус не ok (сценарий спеки «База недоступна»); вернуть БД
 - [ ] 9.3 E2E-тест `/health` (Vitest + supertest, каркас `test/` шаблона) — проверка: `npm run test:e2e` зелёный
 
