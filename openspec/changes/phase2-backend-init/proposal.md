@@ -14,6 +14,7 @@
 - TypeORM: подключение через `ConfigService`, `synchronize: false`, повторные попытки подключения на стороне приложения (решение D4 фазы 1: healthcheck Compose бэкенду на хосте не помогает).
 - Swagger: UI на `/api/docs`, OpenAPI JSON на `/api-json` (опция `jsonDocumentUrl`). Генерация спеки из Zod-схем нативная (Zod ≥ 4.2 реализует Standard JSON Schema).
 - Логирование: pino через `nestjs-pino`, структурированный JSON, консоль + файл, разные уровни для dev/prod.
+- Редактирование секретов в логах (аддендум A1, explore 02.12): pino `redact` для `Authorization`/`Cookie`/`Set-Cookie`; прикладные логи не пишут пароли/токены явно. Расширение scope согласовано с пользователем; реализовать до фазы 4 (раньше первого токена). Требование спеки «Редактирование чувствительных данных в логах», задача 7.4 / пайплайн 2.6b.
 - Глобальная обработка ошибок: единый формат ответа `{statusCode, message, timestamp, path}`; известные ошибки (BadRequest, Unauthorized, NotFound) и неизвестные (500).
 - Health check: `GET /health` → `{status: "ok", timestamp}` + реальная проверка подключения к БД (`SELECT 1`).
 - URL-схема: глобальный префикс `/api` с исключением для `health`; порт 3000 через переменную `PORT`.

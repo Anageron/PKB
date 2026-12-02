@@ -67,6 +67,15 @@ DTO: Zod-схемы + `StandardSchemaValidationPipe` (новый путь Nest 1
 
 JSON из коробки соответствует требованию структурированных логов; nestjs-pino 5.3.2 совместим с Nest 12. Запросы — через `pino-http`, файл — транспортом pino, dev-читаемость — `pino-pretty`. Уровни: dev → debug, prod → info (через `LOG_LEVEL`/`NODE_ENV`).
 
+Аддендум A1 (explore 02.12): `pino-http` по умолчанию сериализует ВСЕ заголовки — проверено в
+`node_modules/pino-std-serializers`: `req.js:88` (`_req.headers = req.headers`) и `res.js:38`
+(`res.getHeaders()`). Без `redact` в `logs/app.log` утекут `Authorization`/`Cookie`/`Set-Cookie`
+в открытом виде, как только фаза 4 принесёт auth. Добавляем pino `redact`
+(`req.headers.authorization`, `req.headers.cookie`, `res.headers["set-cookie"]`, censor `[Redacted]`)
+в фундаменте, ДО фазы 4; несекретные заголовки сохраняются. Конвенция: прикладные логи не пишут
+пароли/токены явно, секреты не кладутся в URL/query (они тоже сериализуются). Размещение — маленький
+аддендум к фазе 2 (задача 7.4, пайплайн 2.6b), расширение scope согласовано с пользователем.
+
 Альтернатива: winston + nest-winston 2.0.0 (тоже совместим, больше туториалов, но JSON настраивается вручную и медленнее).
 
 ### D8: Health — ручной контроллер, без terminus
