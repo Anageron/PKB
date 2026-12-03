@@ -23,6 +23,37 @@ export function resolveLogLevel(env: LoggerEnv): Level {
 }
 
 /**
+ * pino `redact` секретных заголовков (спека «Редактирование чувствительных
+ * данных в логах», задача 7.4).
+ *
+ * Пути соответствуют СЕРИАЛИЗОВАННОЙ структуре pino-http, а не исходным
+ * объектам Node: дефолтные сериализаторы pino-std-serializers@7 переносят
+ * заголовки как есть — req.js:88 (`_req.headers = req.headers`) и res.js:38
+ * (`_res.headers = res.getHeaders()`); Node в обоих случаях опускает имена
+ * заголовков, поэтому пути — строчные authorization/cookie/set-cookie, а
+ * ключ с дефисом — в скобках (синтаксис поддержан в @pinojs/redact@0.4).
+ * Пино применяет redact после сериализаторов и в основном потоке
+ * (pino lib/tools.js: в asJson сначала serializers[key], затем
+ * stringifiers[key]) — цензор доходит и до консоли, и до файла независимо
+ * от transport-целей.
+ *
+ * Цензор по умолчанию в pino и так '[Redacted]' (lib/redaction.js:9), но
+ * фиксируем явно — форма закреплена спекой и задачей.
+ *
+ * Конвенция (аддендум A1, design.md D7): прикладные логи НЕ пишут пароли и
+ * токены явно; секреты не кладём в URL и query — они сериализуются вместе с
+ * req (поле url) и redact их не спасёт.
+ */
+const LOG_REDACT: NonNullable<Options['redact']> = {
+  paths: [
+    'req.headers.authorization',
+    'req.headers.cookie',
+    'res.headers["set-cookie"]',
+  ],
+  censor: '[Redacted]',
+};
+
+/**
  * Опции pino для pino-http (Params.pinoHttp в LoggerModule).
  *
  * transport.targets — несколько приёмников одной записи (pino docs):
@@ -55,6 +86,7 @@ export function createPinoHttpOptions(env: LoggerEnv): Options {
 
   return {
     level,
+    redact: LOG_REDACT,
     transport: {
       targets: [
         consoleTarget,
