@@ -1,8 +1,10 @@
+import { StandardSchemaValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module.js';
+import { AllExceptionsFilter } from './common/all-exceptions.filter.js';
 import type { Env } from './config/env.schema.js';
 
 async function bootstrap() {
@@ -14,6 +16,20 @@ async function bootstrap() {
   // системные логи идут в JSON-поток. До listen()/init() — иначе буфер
   // сольётся в старый логгер.
   app.useLogger(app.get(Logger));
+
+  // Глобальный фильтр ошибок (спека «Единый формат ошибок»): любой ответ об
+  // ошибке — {statusCode, message, timestamp, path}; неизвестные исключения →
+  // 500 без стек-трейса (оригинал — только в лог). Регистрируется после
+  // useLogger, чтобы logger.error внутри фильтра тоже шёл в pino.
+  app.useGlobalFilters(new AllExceptionsFilter());
+
+  // Валидация входных данных через Standard Schema (D3): схемы навешиваются
+  // на параметры контроллеров — @Body({ schema: … }) (route-params.decorator.js,
+  // metadata.schema) — и проверяются этим пайпом до бизнес-логики. Секрет
+  // спеки «Валидация входных данных»: неизвестные поля отклоняются строгими
+  // схемами (z.strictObject), а не пайпом; ответы пайпа (BadRequestException
+  // с массивом сообщений) форматирует AllExceptionsFilter.
+  app.useGlobalPipes(new StandardSchemaValidationPipe());
 
   // URL-схема (design.md D6): бизнес-маршруты — под /api, /health — вне
   // префикса. exclude ссылаётся на маршрут будущего HealthController
