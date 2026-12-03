@@ -5,6 +5,7 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module.js';
 import { AllExceptionsFilter } from './common/all-exceptions.filter.js';
+import { registerRootNotFound } from './common/root-not-found.js';
 import type { Env } from './config/env.schema.js';
 
 async function bootstrap() {
@@ -59,6 +60,14 @@ async function bootstrap() {
   // (спека «Старт с валидной конфигурацией»: «зашиваться в код» запрещено).
   // generic Env типизирует ключи схемы, getOrThrow — схема точно прошла.
   const port = app.get(ConfigService).getOrThrow<Env['PORT']>('PORT');
+
+  // Порядок для «последней двери» (задача 8.4): init() регистрирует контроллеры,
+  // notFound-слой и error-слой Nest; после этого app.use() попадает в конец
+  // Express-стека и ловит только бесхозные пути (вне /api). listen() после
+  // init() не переинициализирует приложение — маршрут «сначала всё, потом мы»
+  // не ломается.
+  await app.init();
+  registerRootNotFound(app);
   await app.listen(port);
 }
 await bootstrap();

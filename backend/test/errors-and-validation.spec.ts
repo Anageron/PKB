@@ -11,6 +11,7 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { z } from 'zod';
 import { AllExceptionsFilter } from '../src/common/all-exceptions.filter.js';
+import { registerRootNotFound } from '../src/common/root-not-found.js';
 
 // Тестовый модуль (задача 8.3) вне src/: бизнес-эндпоинтов в фазе 2 нет,
 // а фильтрам и пайпу нужен реальный HTTP-стек — сюда кладём и контроллер-заглушку.
@@ -73,6 +74,8 @@ describe('Ошибки и валидация (спеки «Единый форм
     app.useGlobalFilters(new AllExceptionsFilter());
     app.useGlobalPipes(new StandardSchemaValidationPipe());
     await app.init();
+    // 8.4: та же последовательность, что в main.ts — «последняя дверь» после init.
+    registerRootNotFound(app);
   });
 
   afterAll(async () => {
@@ -119,11 +122,9 @@ describe('Ошибки и валидация (спеки «Единый форм
     expectUnifiedError(res, 404, '/api/nope');
     expect(res.body.message).toContain('Cannot GET /api/nope');
   });
-  // Зона вне глобального префикса (/nope) сегодня отвечает НЕ Nest, а Express:
-  // его notFound-хэндлер при префиксе смонтирован только внутри /api и на
-  // исключённых маршрутах (express-adapter.js:194-210), поэтому там лежит
-  // дефолтный 404 сервера (не JSON). Судьба этого края — открытый вопрос
-  // (см. HANDOFF): добавлять корневой fallback или оставить как есть.
+  // Рамка зоны: notFound-слой Nest при префиксе смонтирован только внутри /api
+  // и на исключённых маршрутах (express-adapter.js:194-210). Вне его — не
+  // finalhandler, а наш корневой catch-all (8.4, тест ниже): паспорт + warn в лог.
 
   // Регрессия на живую ловушку 03.12: под глобальным префиксом req.path — путь
   // относительно точки монтирования ('/' вместо '/api/…'), поэтому фильтр берёт
@@ -132,5 +133,14 @@ describe('Ошибки и валидация (спеки «Единый форм
     const res = await request(app.getHttpServer()).get('/api/test-posts/boom?token=leak-me');
     expectUnifiedError(res, 500, '/api/test-posts/boom');
     expect(res.text).not.toContain('leak-me');
+  });
+
+  // 8.4: вне префикса раньше отвечал finalhandler Express (HTML, мимо паспорта).
+  // registerRootNotFound после init ставит корневой 404 в едином формате.
+  it('маршрут вне /api тоже даёт единый формат (корневой catch-all, 8.4)', async () => {
+    const res = await request(app.getHttpServer()).get('/nope');
+    expectUnifiedError(res, 404, '/nope');
+    expect(res.headers['content-type']).toContain('application/json');
+    expect(res.body.message).toContain('Cannot GET /nope');
   });
 });
