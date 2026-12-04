@@ -204,8 +204,12 @@ jobs:
           VERSION=3.100.1
           ASSET="trufflehog_${VERSION}_linux_amd64.tar.gz"
           BASE_URL="https://github.com/trufflesecurity/trufflehog/releases/download/v${VERSION}"
-          curl -sSfL -o th.tar.gz "${BASE_URL}/${ASSET}"
+          # NB: скачиваем под оригинальным именем: sha256sum --check ищет на
+          # диске файл с именем из строки checksums.txt. Первый живой прогон
+          # 05.12 поймал этот приём: -o th.tar.gz → «No such file or directory»,
+          # exit 1 (проверка честно упала, а не прошла молча).
+          curl -sSfL -o "${ASSET}" "${BASE_URL}/${ASSET}"
           curl -sSfL -o checksums.txt "${BASE_URL}/trufflehog_${VERSION}_checksums.txt"
           grep " ${ASSET}\$" checksums.txt | sha256sum --check --status
-          tar -xzf th.tar.gz trufflehog
+          tar -xzf "${ASSET}" trufflehog
           ./trufflehog git file://. --no-update --fail --results=verified
