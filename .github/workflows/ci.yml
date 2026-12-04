@@ -2,8 +2,7 @@
 # GitHub Actions как авторитетный контур проверки: обход локальных проверок
 # (--no-verify) не отменяет прогон — спека «Автоматическая проверка изменений».
 #
-# Решения: design.md D1–D4, D6, D12. Job `supply-chain` (D5, D7, D8) добавляется
-# пайплайном CI.2 (группа 4 tasks.md).
+# Решения: design.md D1–D8, D12. Три job'а: quality, e2e (CI.1), supply-chain (CI.2).
 #
 # ВНИМАНИЕ: файл рассчитан на прогон на GitHub. Локально проверяются только
 # синтаксис YAML и последовательность команд внутри шагов (pipeline CI.1);
@@ -42,9 +41,12 @@ jobs:
           cache: npm
           cache-dependency-path: backend/package-lock.json
 
-      # Установка строго по лок-файлу, без правок дерева (D4).
-      - name: Установка зависимостей (npm ci --frozen-lockfile)
-        run: npm ci --frozen-lockfile
+      # Установка строго по лок-файлу (D4). В npm 11.20 флаг --frozen-lockfile
+      # для npm ci неизвестен (печатает warning и игнорируется): «заморозка» —
+      # встроенное поведение npm ci. Проверено apply 04.12: рассогласование
+      # манифеста и lockfile → EUSAGE, exit 1 (без флага).
+      - name: Установка зависимостей (npm ci)
+        run: npm ci
 
       # Порядок build → lint — сверен живым прогоном при apply (D2): oxlint
       # --type-aware НЕ зависит от dist/ (типы читаются из исходников через
@@ -106,10 +108,104 @@ jobs:
           cache: npm
           cache-dependency-path: backend/package-lock.json
 
-      - name: Установка зависимостей (npm ci --frozen-lockfile)
-        run: npm ci --frozen-lockfile
+      - name: Установка зависимостей (npm ci)
+        run: npm ci
 
       # D12: e2e включён сразу — группа 9 фазы 2 готова (4 теста на живой БД).
       # Схем-миграций пока нет: тестам хватает SELECT 1 и 404-паспортов (D6).
       - name: Сквозные тесты на живой базе (npm run test:e2e)
         run: npm run test:e2e
+
+  supply-chain:
+    name: supply-chain
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      # fetch-depth: 0 — полная история: она нужна сканеру секретов (4.4) и
+      # диффу base...HEAD в страже allowScripts (4.5).
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: backend/.nvmrc
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      # 4.1 — воспроизводимость (спека «Воспроизводимая установка по лок-файлу»):
+      # npm ci падает при рассогласовании манифеста и lockfile (EUSAGE), а
+      # git diff подтверждает, что установка не изменила сам lockfile
+      # (путь относительно backend/ = backend/package-lock.json от корня).
+      - name: Установка строго по лок-файлу (npm ci)
+        run: npm ci
+
+      - name: Лок-файл не изменён установкой (git diff --exit-code)
+        run: git diff --exit-code package-lock.json
+
+      # 4.3 — источники (спека «Ограничение источников зависимостей»): только
+      # официальный npm-реестр и только https; прямые URL/чужие хосты красятся.
+      # Флаги — по README lockfile-lint v5.1.1: --allowed-hosts npm это алиас
+      # registry.npmjs.org, --validate-https проверяет схему. Пиннинг через npx,
+      # в devDependencies тулинг CI не добавляем (D5). Проверено локально:
+      # зелёный на текущем lockfile, exit 1 на копиях с http:// и github.com.
+      - name: Источники лок-файла (lockfile-lint — только npm-реестр и https)
+        run: npx --yes lockfile-lint@5.1.1 --type npm --path package-lock.json --allowed-hosts npm --validate-https
+
+      # 4.2 — аудит по секциям (D5): исполняемая секция блокирующая,
+      # согласованный порог high+critical.
+      - name: Аудит prod-зависимостей (npm audit --omit=dev, блокирующий)
+        run: npm audit --omit=dev --audit-level=high
+
+      # D5 — политика dev-секции: находки видны в логе, но не красят конвейер
+      # (dev-код не исполняется на проде; исключаем по id advisory здесь же
+      # комментарием, когда их станет много — миграция на audit-ci, D5).
+      # На 04.12: 5 advisories в цепочке @nestjs/mau (inquirer/tmp, undici) —
+      # пакет удаляется в CI.3 (D11), после чего ожидаем 0 находок.
+      - name: Аудит dev-зависимостей (информационный, не блокирует)
+        continue-on-error: true
+        run: npm audit --audit-level=high
+
+      # 4.5 — страж allowScripts (D8): одобрение install-скрипта — ручное
+      # решение человека, зафиксированное меткой «allow-scripts-approved»
+      # в описании PR. Логика проверена локально (пробы 1–3, apply 04.12).
+      - name: Страж поля allowScripts (правка только с меткой в описании PR)
+        if: github.event_name == 'pull_request'
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          if git diff --unified=0 "origin/$GITHUB_BASE_REF...HEAD" -- package.json | grep -E '^[+-][^+-].*allowScripts'; then
+            if printf '%s\n' "$PR_BODY" | grep -q 'allow-scripts-approved'; then
+              echo "allowScripts затронут, метка в описании PR есть — пропускаем (D8)."
+            else
+              echo "::error::Правка allowScripts требует явной метки «allow-scripts-approved» в описании PR (D8)."
+              exit 1
+            fi
+          else
+            echo "allowScripts не затронут."
+          fi
+
+      # 4.4 — скан истории на секреты (D7). Способ: официальный бинарник с
+      # пиновкой версии и сверкой sha256 по checksums релиза. Альтернатива —
+      # trufflesecurity/trufflehog action — отклонена: composite-step тянет
+      # floating docker-тег latest (version по умолчанию) и apt install jq
+      # (сверено по action.yml репозитория при apply 04.12). Семантика флагов
+      # взята из `trufflehog git --help` v3.100.1: --fail = exit 183 при ЛЮБЫХ
+      # results, поэтому «красный только на verified» = --fail --results=verified.
+      # NB: npm-пакет с именем trufflehog — сквоттер (версия 0.0.5), ставить
+      # его через npx нельзя; только релиз GitHub trufflesecurity/trufflehog.
+      # Шаг идёт от корня репозитория: сканируется история всего монорепо.
+      - name: Секреты в истории (TruffleHog 3.100.1, fail на verified)
+        working-directory: ${{ github.workspace }}
+        run: |
+          set -euo pipefail
+          VERSION=3.100.1
+          ASSET="trufflehog_${VERSION}_linux_amd64.tar.gz"
+          BASE_URL="https://github.com/trufflesecurity/trufflehog/releases/download/v${VERSION}"
+          curl -sSfL -o th.tar.gz "${BASE_URL}/${ASSET}"
+          curl -sSfL -o checksums.txt "${BASE_URL}/trufflehog_${VERSION}_checksums.txt"
+          grep " ${ASSET}\$" checksums.txt | sha256sum --check --status
+          tar -xzf th.tar.gz trufflehog
+          ./trufflehog git file://. --no-update --fail --results=verified
