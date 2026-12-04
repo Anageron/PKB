@@ -6,6 +6,7 @@ import { createDataSourceWithRetry, createTypeOrmOptions } from './config/databa
 import { envSchema } from './config/env.schema.js';
 import type { Env } from './config/env.schema.js';
 import { createPinoHttpOptions } from './config/logger.config.js';
+import { HealthModule } from './health/health.module.js';
 
 @Module({
   imports: [
@@ -29,6 +30,9 @@ import { createPinoHttpOptions } from './config/logger.config.js';
         }),
       }),
     }),
+    // Health check (спека «Health check», план 2.8): GET /health; маршрут
+    // вне /api за счёт exclude в setGlobalPrefix (main.ts).
+    HealthModule,
     // Подключение к БД с повторными попытками на старте (спека «Устойчивое
     // подключение», D4 фазы 1). Координаты — только из ConfigService;
     // цикл retry — в createDataSourceWithRetry (src/config/database.config.ts).

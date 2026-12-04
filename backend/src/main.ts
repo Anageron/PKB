@@ -33,8 +33,8 @@ async function bootstrap() {
   app.useGlobalPipes(new StandardSchemaValidationPipe());
 
   // URL-схема (design.md D6): бизнес-маршруты — под /api, /health — вне
-  // префикса. exclude ссылаётся на маршрут будущего HealthController
-  // (группа 9); контроллеров пока нет — исключение «мёртвое», но безопасное.
+  // префикса (контроллер — src/health/, группа 9). exclude матчит маршрут
+  // HealthController, поэтому /health не получает префикс.
   // Порядок важен: префикс задаётся до SwaggerModule.setup — setup читает
   // зарегистрированный глобальный префикс приложения.
   app.setGlobalPrefix('api', { exclude: ['health'] });
