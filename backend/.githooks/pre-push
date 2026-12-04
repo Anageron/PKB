@@ -1,0 +1,50 @@
+#!/usr/bin/env sh
+# Хук pre-push: локальный контур перед отправкой (change supply-chain-ci,
+# design.md D9, задача 6.1). Заменяет ручной пре-пуш-ритуал из HANDOFF:
+#   (1) grep паттернов секретов по исходящим коммитам — без сети и установок;
+#   (2) unit-тесты (`npm run test`, БД не нужны) — быстрый «не сломал ли».
+# Ненулевой выход блокирует push. Лаз `--no-verify` легален по замыслу:
+# экономия итераций здесь, авторитет — за CI (последний рубеж).
+# POSIX sh + LF — как у commit-msg (защита от core.autocrlf в .gitattributes, D9).
+
+top="$(git rev-parse --show-toplevel)" || exit 1
+
+# Git передаёт список отправляемых ref'ов на stdin. Мы сверяемся с origin/main,
+# а не с ними, но stdin обязаны вычитать: иначе npm унаследует недоеденный поток.
+while read -r _local_ref _local_oid _remote_ref _remote_oid; do :; done
+
+base=origin/main
+if ! git rev-parse --verify --quiet "$base" >/dev/null; then
+  # Первый push / свежий клон: сравнивать не с чем — предупреждение, не падение (D9).
+  echo "pre-push: WARNING — ref $base отсутствует, проверка секретов пропущена (первый push?)" >&2
+else
+  # Паттерны (D7): пароль базы из ritual-строки HANDOFF + PEM-заголовки личных ключей.
+  # log -p, а не diff origin/main..HEAD: diff показал бы только нетто-изменение,
+  # а секрет мог быть добавлен в одном исходящем коммите и убран в следующем —
+  # наружу уезжает вся история диапазона, её и сканируем.
+  if ! history="$(git log -p "$base..HEAD")"; then
+    echo "pre-push: ERROR — не удалось прочитать историю $base..HEAD, проверка не состоялась" >&2
+    exit 1
+  fi
+  pattern='POSTGRES_PASSWORD=[A-Za-z0-9]{8,}|BEGIN [A-Z ]*PRIVATE KEY'
+  printf '%s\n' "$history" | grep -nE "$pattern"
+  found=$?
+  # grep: 0 = находка, 1 = чисто, >=2 = сама проверка сломалась — «не проверено»
+  # не значит «проверено и чисто», поэтому не-1 тоже блокируем.
+  if [ "$found" -eq 0 ]; then
+    echo "pre-push: ERROR — в исходящих коммитах найдены строки, похожие на секреты (см. вывод выше)" >&2
+    exit 1
+  elif [ "$found" -gt 1 ]; then
+    echo "pre-push: ERROR — проверка секретов не состоялась (grep exit $found)" >&2
+    exit 1
+  fi
+fi
+
+# Тесты — из backend/ (git вызывает хуки из корня репозитория, как и в commit-msg).
+cd "$top/backend" || exit 1
+if ! npm run test; then
+  echo "pre-push: ERROR — unit-тесты не прошли, push блокируется" >&2
+  exit 1
+fi
+
+echo "pre-push: локальные проверки пройдены (секреты, unit-тесты)"
