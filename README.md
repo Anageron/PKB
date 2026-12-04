@@ -76,21 +76,16 @@ git config core.hooksPath backend/.githooks
 
 ### Обновления зависимостей
 
-Renovate (конфиг `renovate.json` в корне): пресет `config:recommended`, недельное расписание
-(`schedule:weekly` — рано утром в понедельник), `lockFileMaintenance` — регулярная пересборка
-`backend/package-lock.json` до свежих согласованных версий. PR бота проходят тот же конвейер;
-правка `allowScripts` в них запрещена политикой (её сторожит страж-шаг в `supply-chain`).
+Автоматических ботов обновлений не заведено (решение владельца при CI.6, 05.12): зависимости
+обновляются вручную по мере надобности — `npm outdated` из `backend/`, затем `npm install`
+конкретных пакетов; такой дифф проходит весь конвейер так же, как любой другой коммит.
 
-### Ручные шаги владельца (один раз)
+### Ручные шаги владельца
 
-1. **Branch protection для `main`**: Settings → Branches → правило для `main` с required
-   status checks `quality`, `e2e`, `supply-chain`
-   ([документация GitHub](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)).
-   Без этого правила красный конвейер технически можно смержить.
-2. **Установка приложения [Renovate](https://github.com/apps/renovate)**: бесплатно для
-   публичных репозиториев; при установке выбрать только этот репозиторий (права приложения —
-   чтение содержимого и создание PR, шире не требуется). Первый PR от бота — онбординг с
-   описанием дальнейших действий; после зелёного первого прогона CI.
+1. **Branch protection для `main`** — настроена 05.12: required status checks `quality`,
+   `e2e`, `supply-chain`; прямой push администратора сохранён (`enforce_admins: false`),
+   красный PR смержить нельзя. Проверка состояния:
+   `gh api repos/Anageron/PKB/branches/main/protection --jq .required_status_checks.contexts`.
 
 ## Стек
 
