@@ -119,15 +119,39 @@
 
 ## 7. Renovate и документация (D10)
 
-- [ ] 7.1 Завести `renovate.json` (extends + недельное расписание + lockfileMaintenance; имя
+- [x] 7.1 Завести `renovate.json` (extends + недельное расписание + lockfileMaintenance; имя
   пресета сверить с docs.renovatebot.com при apply); проверить: JSON валиден,
   `renovate-config-validator` (npx, пиннинг) без ошибок.
-- [ ] 7.2 Раздел README «Конвейер поставки»: что проверяет CI (таблица job'ов), как работает хук,
+  (Apply 05.12: имена сверены с официальной документацией (renovate-schema/docs для
+  45.15.1, npm dist-tags: latest): `config:recommended` — актуальный full-config пресет
+  (его же предлагает онбординг), `schedule:weekly` = рано утром в понедельник
+  (`* 0-3 * * 1`), `lockFileMaintenance: { "enabled": true }` — текущая форма объекта;
+  отдельный maintenance-PR сам по себе еженедельный («before 4am on monday»). Итог:
+  `$schema` + extends этих двух + включённый lockFileMaintenance. Валидация:
+  `npx -y --ignore-scripts -p renovate@45.15.1 renovate-config-validator renovate.json`
+  → «Config validated successfully», exit 0 (бинарник в `bin` пакета renovate;
+  `--ignore-scripts` — чтобы временная установка npx не собирала нативный re2, валидатор
+  сам предупредил «RE2 not usable, falling back to RegExp» — на результат не влияет).
+  Нюанс: validator проверяет имена/значения опций, но НЕ существование пресетов в extends
+  (они резолвятся рантаймом) — потому имена и сверялись доками. Мажоры/миноры отдельными
+  PR — дефолт `separateMajorMinor: true`, в конфиге не повторяем.)
+- [x] 7.2 Раздел README «Конвейер поставки»: что проверяет CI (таблица job'ов), как работает хук,
   как читать статус, ручные шаги владельца (branch protection, установка Renovate-приложения с
   минимальными правами); проверить: все команды из раздела прогнаны как написано, ссылки живые.
-- [ ] 7.3 Перенести ручной пре-пуш-ритуал из HANDOFF в хук: обновить Git-секцию HANDOFF (что
+  (Apply 05.12: секция между «Практики» и «Стек»; команды раздела прогнаны дословно:
+  `git config core.hooksPath backend/.githooks` (идемпотентно, значение не изменилось) и
+  validator из 7.1; ссылки живые — docs.github.com/about-protected-branches,
+  github.com/apps/renovate, docs.renovatebot.com/config-presets (все открывались при apply).
+  Ручные шаги сформулированы как «выполнить один раз после первого зелёного прогона» —
+  фактически это 8.3, в README их нет как сделанные.)
+- [x] 7.3 Перенести ручной пре-пуш-ритуал из HANDOFF в хук: обновить Git-секцию HANDOFF (что
   grep/тесты теперь автоматизированы, ручные проверки — fallback); проверить: текст HANDOFF
   соответствует поведению `pre-push`.
+  (Apply 05.12: Git-секция переписана: ритуал помечен fallback (машина без hooksPath,
+  `--no-verify`, двойной контроль перед первым push); описано покрытие хука — скан шире
+  ручной команды (log -p по всей исходящей истории + PEM-паттерн) и `npm run test`.
+  `git ls-files`-проверка личных файлов в хук НЕ перенесена намеренно (scope D9: секреты +
+  тесты) — в HANDOFF это отмечено явно.)
 
 ## 8. Интеграция: первый прогон и ручные шаги (только по явному слову «пушь»)
 
