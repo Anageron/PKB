@@ -162,8 +162,8 @@ jobs:
       # D5 — политика dev-секции: находки видны в логе, но не красят конвейер
       # (dev-код не исполняется на проде; исключаем по id advisory здесь же
       # комментарием, когда их станет много — миграция на audit-ci, D5).
-      # На 04.12: 5 advisories в цепочке @nestjs/mau (inquirer/tmp, undici) —
-      # пакет удаляется в CI.3 (D11), после чего ожидаем 0 находок.
+      # После CI.3 (@nestjs/mau удалён, D11) полный npm audit = 0 находок;
+      # шаги-пробы lockfile-lint/trufflehog на дереве без mau — тоже зелёные.
       - name: Аудит dev-зависимостей (информационный, не блокирует)
         continue-on-error: true
         run: npm audit --audit-level=high

@@ -82,14 +82,20 @@
 
 ## 5. Зачистка шаблона и политика install-скриптов (D8, D11)
 
-- [ ] 5.1 Удалить `@nestjs/mau` из devDependencies и скрипт `deploy` из `backend/package.json`
+- [x] 5.1 Удалить `@nestjs/mau` из devDependencies и скрипт `deploy` из `backend/package.json`
   (команда того же пакета), пересоздать lockfile; проверить: build/lint/unit 40/e2e 4 зелёные,
   `npm ls` без конфликтов, `npm audit` (полный) — 0 advisories (было 5, все из mau-цепочки).
-- [ ] 5.2 Разрешить противоречие доков npm 11.20 живым прогоном (D8): чистая установка в backend/
+- [x] 5.2 Разрешить противоречие доков npm 11.20 живым прогоном (D8): чистая установка в backend/
   и наблюдение, выполняются ли неутверждённые install-скрипты (прецедент `@scarf/scarf`);
   зафиксировать политику: комментарий-правило у поля `allowScripts` в `backend/package.json`
   (поле создать пустое/с явно одобренным набором по итогам прогона); проверить: вывод
   `npm install-scripts ls` (или эквивалент 11.20) отражает состояние.
+  (Apply 04.12: противоречие разрешено фактом — npm 11.20 НЕ исполняет install-скрипты,
+  не покрытые `allowScripts` (кейс scarf: warning «not yet covered», постинсталла нет на
+  диске), и поле принимает явные запреты. Политика зафиксирована самим npm:
+  `npm install-scripts deny @scarf/scarf` → `"allowScripts": {"@scarf/scarf": false}` +
+  ключ-комментарий `//allowScripts` с правилом D8; после этого чистый `npm ci` — без warning,
+  `install-scripts ls`: «No packages with unreviewed install scripts».)
 
 ## 6. Локальный контур pre-push (D9, D7)
 
