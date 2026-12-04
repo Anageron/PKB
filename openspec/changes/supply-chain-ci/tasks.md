@@ -20,10 +20,15 @@
 
 ## 1. Каркас репозитория для CI (D9, D1–D3)
 
-- [ ] 1.1 Создать корневой `.gitattributes` с правилом `backend/.githooks/* text eol=lf` (защита
+- [x] 1.1 Создать корневой `.gitattributes` с правилом `backend/.githooks/* text eol=lf` (защита
   хуков от `core.autocrlf=true`, проверено фактом на машине 04.12) и убедиться, что
   `git check-attr text eol -- backend/.githooks/commit-msg` отвечает `text: set`, `eol: lf`.
-- [ ] 1.2 Завести `.github/workflows/ci.yml`: триггеры push в `main` + `pull_request`,
+  (Apply 04.12: фактический ответ — `text: auto`, `eol: lf`: design ожидал отсутствия
+  .gitattributes, но `backend/.gitattributes` (`* text=auto eol=lf`) существует со
+  скаффолда и перебивает корневое правило как более глубокий файл. LF для хуков
+  гарантирован им; явный дубликат в `backend/.gitattributes` решено не вносить —
+  выбор пользователя.)
+- [x] 1.2 Завести `.github/workflows/ci.yml`: триггеры push в `main` + `pull_request`,
   `permissions: contents: read`, `concurrency` с отменой устаревших прогонов PR; job `quality`:
   checkout, setup-node (`node-version-file: backend/.nvmrc`, npm-кэш по
   `backend/package-lock.json`), `npm ci --frozen-lockfile`. Проверить: YAML валиден
@@ -32,19 +37,19 @@
 
 ## 2. Job `quality` (D2, D4)
 
-- [ ] 2.1 Добавить шаги `npm run build` и `npm run lint` в порядке, при котором type-aware oxlint
+- [x] 2.1 Добавить шаги `npm run build` и `npm run lint` в порядке, при котором type-aware oxlint
   находит собранные типы (порядок сверить живым прогоном локально, D2); проверить: обе команды
   зелёные локально в последовательности из workflow.
-- [ ] 2.2 Добавить шаг `npm run test` (vitest unit, БД не нужны); проверить: локально 40/40 зелёные,
+- [x] 2.2 Добавить шаг `npm run test` (vitest unit, БД не нужны); проверить: локально 40/40 зелёные,
   шаг в workflow назван так, чтобы по имени падающего шага было видно тип проверки (требование
   «падающий тест красит конвейер»).
 
 ## 3. Job `e2e` на живой базе (D6, D12)
 
-- [ ] 3.1 Описать service-контейнер `pgvector/pgvector:pg17` с фиктивными `POSTGRES_*`
+- [x] 3.1 Описать service-контейнер `pgvector/pgvector:pg17` с фиктивными `POSTGRES_*`
   константами прямо в workflow (секретов нет) и health-probe (`pg_isready` в options сервиса);
   проверить: имена/значения env совпадают с контрактом `backend/src/config/env.schema.ts`.
-- [ ] 3.2 Добавить шаги `npm ci --frozen-lockfile` + `npm run test:e2e`; проверить: локально
+- [x] 3.2 Добавить шаги `npm ci --frozen-lockfile` + `npm run test:e2e`; проверить: локально
   при поднятом compose-`pkb-db-1` прогон 4/4 зелёный (тот же набор, что в группе 9 фазы 2).
 
 ## 4. Job `supply-chain` (D5, D7, D8)

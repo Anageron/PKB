@@ -1,0 +1,115 @@
+# Конвейер поставки (change supply-chain-ci, capability delivery-pipeline).
+# GitHub Actions как авторитетный контур проверки: обход локальных проверок
+# (--no-verify) не отменяет прогон — спека «Автоматическая проверка изменений».
+#
+# Решения: design.md D1–D4, D6, D12. Job `supply-chain` (D5, D7, D8) добавляется
+# пайплайном CI.2 (группа 4 tasks.md).
+#
+# ВНИМАНИЕ: файл рассчитан на прогон на GitHub. Локально проверяются только
+# синтаксис YAML и последовательность команд внутри шагов (pipeline CI.1);
+# фактический прогон — при первом push (задача 8.1, только по слову «пушь»).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# Минимум прав токена: конвейер только читает репозиторий (D2).
+permissions:
+  contents: read
+
+# Серия пушей в один PR отменяет устаревшие прогоны; push-в-main не отменяется
+# (результат нужен за каждым коммитом).
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  quality:
+    name: quality
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      # Node единым источником из backend/.nvmrc (D3); npm-кэш — по lockfile (D3).
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: backend/.nvmrc
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      # Установка строго по лок-файлу, без правок дерева (D4).
+      - name: Установка зависимостей (npm ci --frozen-lockfile)
+        run: npm ci --frozen-lockfile
+
+      # Порядок build → lint — сверен живым прогоном при apply (D2): oxlint
+      # --type-aware НЕ зависит от dist/ (типы читаются из исходников через
+      # tsconfig), поэтому порядок — страховка и совпадение с локальным
+      # ритуалом, а не техническая необходимость.
+      - name: Сборка (npm run build)
+        run: npm run build
+
+      - name: Линт (npm run lint, oxlint --type-aware)
+        run: npm run lint
+
+      # Vitest unit — БД не нужны (D2).
+      - name: Юнит-тесты (npm run test)
+        run: npm run test
+
+  e2e:
+    name: e2e
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+
+    # pgvector-образ тот же, что в backend/docker-compose.yml — паритет
+    # окружений (D6). Значения POSTGRES_* — фиктивные константы: база живёт
+    # только на ephemeral-раннере, секрета в репозитории нет (D6).
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: pkb_ci
+          POSTGRES_PASSWORD: pkb-ci-placeholder-not-a-secret
+          POSTGRES_DB: pkb
+        ports:
+          # Порт сервиса наружу на localhost раннера: job идёт прямо на ВМ,
+          # без container: — иначе приложение не достучится до базы.
+          - 5432:5432
+        # E2E стартует только после готовности базы (D6).
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    # Имена/семантика переменных — контракт backend/src/config/env.schema.ts
+    # (задача 3.1). NODE_ENV/PORT не задаём: схема даёт им safe-дефолты.
+    env:
+      POSTGRES_HOST: 127.0.0.1
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: pkb_ci
+      POSTGRES_PASSWORD: pkb-ci-placeholder-not-a-secret
+      POSTGRES_DB: pkb
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: backend/.nvmrc
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Установка зависимостей (npm ci --frozen-lockfile)
+        run: npm ci --frozen-lockfile
+
+      # D12: e2e включён сразу — группа 9 фазы 2 готова (4 теста на живой БД).
+      # Схем-миграций пока нет: тестам хватает SELECT 1 и 404-паспортов (D6).
+      - name: Сквозные тесты на живой базе (npm run test:e2e)
+        run: npm run test:e2e

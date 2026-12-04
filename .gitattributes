@@ -1,0 +1,14 @@
+# Нормализация переводов строк для git-хуков (change supply-chain-ci, design.md D9).
+#
+# core.autocrlf=true на Windows-машине чек-аутит текстовые файлы с CRLF, а
+# POSIX-sh (`#!/usr/bin/env sh`) ломается на CRLF-хуках. eol=lf фиксирует хуки
+# в LF независимо от настроек машины.
+#
+# ФАКТ ПРИОРИТЕТА: для путей под backend/ действующий файл — более глубокий
+# backend/.gitattributes (`* text=auto eol=lf`), он перебивает это правило,
+# поэтому `git check-attr text eol -- backend/.githooks/commit-msg` отвечает
+# `text: auto`, `eol: lf` (не `text: set`). LF при этом гарантирован тем же
+# глубоким правилом, дубликат в backend/.gitattributes решено не вносить
+# (выбор пользователя, apply 04.12). Здесь, в корне, правило задаёт намерение
+# для всего репозитория: если хуки переедут из backend/, защита сохранится.
+backend/.githooks/* text eol=lf
