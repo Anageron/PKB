@@ -139,5 +139,12 @@ scoped-репозиториев — фазы 5–7; здесь только на
   подход и спеку не меняют.
 - Механизм TypeORM для join-таблиц (явная entity vs кастомизация @JoinTable) — сверить при
   apply 3.5/3.6; подход ручных миграций не меняется.
-- dotenv vs plain-чтение env для data-source — деталь 3.1.
-- Конкретные TTL/sliding/абсолютный потолок refresh — параметры фазы 4.
+- ~~dotenv vs plain-чтение env для data-source — деталь 3.1.~~ **Закрыт при apply 3.1:**
+  plain + нативный `process.loadEnvFile` (не перезаписывает переменные окружения CI,
+  отсутствует файл → guard; dotenv не добавляем — он только транзитивная зависимость).
+- Конкретные TTL/sliding/абсолютный потолок refresh — параметры фазы 4 (не закрыт здесь).
+- Находка apply 3.1 (гейт-спайк): `@PrimaryGeneratedColumn('uuid')` без опции эмитит
+  `uuid_generate_v4()` (расширение uuid-ossp), вопреки D1; в `data-source.ts` стоит
+  `uuidExtension: 'pgcrypto'` → `gen_random_uuid()` (PostgresDriver.js:1311–1315).
+  Скрипты `migration:*` и drift-страж покрыты; учитывать при 3.2+ (entity-метаданные
+  должны совпадать с ручной миграцией, иначе `migration:check` краснеет).

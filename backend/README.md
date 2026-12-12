@@ -82,6 +82,39 @@ docker compose exec db rm /tmp/restore.dump
 переносится на более новую масть PostgreSQL — то же самое годится и для будущей смены версии сервера.
 Плоский SQL-дамп нужен, если файл предстоит читать глазами: тот же `pg_dump` без `-Fc`.
 
+## Миграции (Фаза 3)
+
+Схема базы меняется только управляемыми миграциями: каждая обратима (up/down),
+применение и откат — через TypeORM CLI. Приложение живёт с `synchronize: false`
+и схему не трогает. **Перед миграциями обязателен дамп** (секция «Резервная копия»).
+
+Исполнение — compile-to-JS: скрипты сначала собирают `dist/`, затем CLI грузит
+`dist/data-source.js` (standalone-файл вне Nest, экспорт одного `DataSource`).
+Нативный `import()` для `.js` в ESM-пакете не требует ts-загрузчиков — на Node 26
+это единственный нехрупкий путь (ts-node/esm устарел, esbuild не пишет decorator
+metadata). Команды запускаются из `backend/`.
+
+| Команда | Что делает |
+|---|---|
+| `npm run migration:create -- src/migrations/AddUsers` | пустой шаблон `src/migrations/<timestamp>-AddUsers.ts` (класс `AddUsers<timestamp>`); SQL пишется руками |
+| `npm run migration:generate -- src/migrations/AutoName` | миграция из diff entity↔БД (чёрный ящик — не источник миграций, см. ниже) |
+| `npm run migration:show` | список: `[X]` применённые, `[ ]` ожидающие |
+| `npm run migration:run` | применить все ожидающие (в транзакции) |
+| `npm run migration:revert` | откатить последнюю (down) |
+| `npm run migration:check` | страж дрейфа: diff entity↔БД должен быть пуст, иначе exit 1 |
+
+Конвенция файлов: `src/migrations/<timestamp>-<Name>.ts`, timestamp — epoch-ms,
+`migration:create` подставляет его сам. Каталог в git держится `.gitkeep`-ом,
+пока первой миграции нет.
+
+Содержимое миграций пишется **вручную**, а не берётся из `generate`: дифф-генератор
+может не воспроизвести составной PK, CHECK и обратные индексы join-таблиц
+(решение D10 change `phase3-migrations-entities`). `migration:check` при этом
+работает как CI-страж: ручная миграция и entity-метаданные обязаны совпадать.
+
+CI (job `e2e`) применяет `migration:run` к чистой базе `pgvector/pgvector:pg17`
+и проверяет `migration:check` — схема собирается с нуля на каждом прогоне.
+
 ## Приложение
 
 Требуется запущенная база (команды выше) и Node 26.13.1 — версия зафиксирована

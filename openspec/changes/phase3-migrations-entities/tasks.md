@@ -7,13 +7,13 @@
 
 ## 1. Инфраструктура миграций (пайплайн 3.1)
 
-- [ ] 1.1 Создать standalone `data-source.ts` (вне Nest, env dotenv/plain, экспорт одного DataSource, globs→dist); сверить tsconfig `emitDecoratorMetadata`+`experimentalDecorators`. Верификация: build проходит, файл экспортирует ровно один DataSource.
-- [ ] 1.2 Скрипты `migration:create/generate/run/revert/show` в package.json (build + `typeorm -d dist/data-source.js`). Верификация: `npm run migration:show` отрабатывает на dist.
-- [ ] 1.3 Spike end-to-end на Node 26: минимальная entity → build → `migration:show`/`run` на dist (подтверждение D9 compile-to-JS). Верификация: миграция применяется к живой БД; при сбое — разбор fallback до продолжения.
-- [ ] 1.4 Конвенция именования миграций (timestamp-name) + каталог. Верификация: `migration:create` создаёт файл по конвенции.
-- [ ] 1.5 CI e2e: `migration:run` на чистой БД в `ci.yml` (+ опц. `generate --check` drift-страж). Верификация: прогон CI e2e применяет миграции на чистой БД, job зелёный.
-- [ ] 1.6 README: раздел про миграции (команды, compile-to-JS, дамп). Верификация: документированные команды отрабатывают как написано.
-- [ ] 1.7 Урок §9 в `.docs/learning/03-…` (почему compile-to-JS, decorator metadata, loader-хрупкость), ревью диффов, коммит пайплайна (conventional).
+- [x] 1.1 Создать standalone `data-source.ts` (вне Nest, env dotenv/plain, экспорт одного DataSource, globs→dist); сверить tsconfig `emitDecoratorMetadata`+`experimentalDecorators`. Верификация: build проходит, файл экспортирует ровно один DataSource.
+- [x] 1.2 Скрипты `migration:create/generate/run/revert/show` в package.json (build + `typeorm -d dist/data-source.js`). Верификация: `npm run migration:show` отрабатывает на dist.
+- [x] 1.3 Spike end-to-end на Node 26: минимальная entity → build → `migration:show`/`run` на dist (подтверждение D9 compile-to-JS). Верификация: миграция применяется к живой БД; при сбое — разбор fallback до продолжения.
+- [x] 1.4 Конвенция именования миграций (timestamp-name) + каталог. Верификация: `migration:create` создаёт файл по конвенции.
+- [x] 1.5 CI e2e: `migration:run` на чистой БД в `ci.yml` (+ опц. `generate --check` drift-страж). Верификация: прогон CI e2e применяет миграции на чистой БД, job зелёный.
+- [x] 1.6 README: раздел про миграции (команды, compile-to-JS, дамп). Верификация: документированные команды отрабатывают как написано.
+- [x] 1.7 Урок §9 в `.docs/learning/03-…` (почему compile-to-JS, decorator metadata, loader-хрупкость), ревью диффов, коммит пайплайна (conventional).
 
 ## 2. User (пайплайн 3.2)
 
