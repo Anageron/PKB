@@ -17,11 +17,11 @@
 
 ## 2. User (пайплайн 3.2)
 
-- [ ] 2.1 Entity `users` по D1–D3/D12 (id uuid, email varchar(254), password_hash text, refresh-колонки варианта A, created_at/updated_at timestamptz). Верификация: build проходит, entity отражает design.
-- [ ] 2.2 Zod-схема `users` (строгая; email trim+lower по D4). Верификация: unit-тест — неизвестные поля отклоняются, email нормализуется.
-- [ ] 2.3 Ручная миграция `users` (up/down: UNIQUE email, NOT NULL, refresh-колонки). Верификация: `migration:run` создаёт таблицу; SQL up/down отревьюен.
-- [ ] 2.4 Проверки на живой БД: дубликат email отклоняется (23505); вариант регистра после нормализации коллизит; запись без email/password_hash отклоняется; refresh-состояние пишется/читается. Верификация: SQL/TypeORM-прогоны сценариев спеки.
-- [ ] 2.5 Урок §9 (constraint-турникет, гонка/23505, нормализация A vs B/C), ревью, коммит пайплайна.
+- [x] 2.1 Entity `users` по D1–D3/D12 (id uuid, email varchar(254), password_hash text, refresh-колонки варианта A, created_at/updated_at timestamptz). Верификация: build проходит, entity отражает design.
+- [x] 2.2 Zod-схема `users` (строгая; email trim+lower по D4). Верификация: unit-тест — неизвестные поля отклоняются, email нормализуется.
+- [x] 2.3 Ручная миграция `users` (up/down: UNIQUE email, NOT NULL, refresh-колонки). Верификация: `migration:run` создаёт таблицу; SQL up/down отревьюен.
+- [x] 2.4 Проверки на живой БД: дубликат email отклоняется (23505); вариант регистра после нормализации коллизит; запись без email/password_hash отклоняется; refresh-состояние пишется/читается. Верификация: SQL/TypeORM-прогоны сценариев спеки.
+- [x] 2.5 Урок §9 (constraint-турникет, гонка/23505, нормализация A vs B/C), ревью, коммит пайплайна.
 
 ## 3. Note (пайплайн 3.3)
 
