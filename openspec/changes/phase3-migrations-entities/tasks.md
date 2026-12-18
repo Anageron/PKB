@@ -25,11 +25,11 @@
 
 ## 3. Note (пайплайн 3.3)
 
-- [ ] 3.1 Entity `notes` (id uuid, user_id FK CASCADE, title varchar(300) NOT NULL, content text NULL, timestamps; индекс `(user_id, created_at DESC, id DESC)` по D8). Верификация: build, entity+индекс отражают design.
-- [ ] 3.2 Zod-схема `notes` (строгая; title trim+min(1), content опциональный). Верификация: unit-тест валидации.
-- [ ] 3.3 Ручная миграция `notes` (up/down: FK→users CASCADE, индекс). Верификация: `migration:run`; FK и индекс присутствуют в БД.
-- [ ] 3.4 Проверки на живой БД: вставка без владельца/заголовка отклоняется; content NULL допустим; удаление пользователя каскадно удаляет заметки; индекс в плане запроса списка (EXPLAIN). Верификация: SQL-прогоны сценариев спеки.
-- [ ] 3.5 Урок §9 (FK не индексируется сам, составной индекс, каскад), ревью, коммит пайплайна.
+- [x] 3.1 Entity `notes` (id uuid, user_id FK CASCADE, title varchar(300) NOT NULL, content text NULL, timestamps; индекс `(user_id, created_at DESC, id DESC)` по D8). Верификация: build, entity+индекс отражают design.
+- [x] 3.2 Zod-схема `notes` (строгая; title trim+min(1), content опциональный). Верификация: unit-тест валидации.
+- [x] 3.3 Ручная миграция `notes` (up/down: FK→users CASCADE, индекс). Верификация: `migration:run`; FK и индекс присутствуют в БД.
+- [x] 3.4 Проверки на живой БД: вставка без владельца/заголовка отклоняется; content NULL допустим; удаление пользователя каскадно удаляет заметки; индекс в плане запроса списка (EXPLAIN). Верификация: SQL-прогоны сценариев спеки.
+- [x] 3.5 Урок §9 (FK не индексируется сам, составной индекс, каскад), ревью, коммит пайплайна.
 
 ## 4. Tag (пайплайн 3.4)
 
