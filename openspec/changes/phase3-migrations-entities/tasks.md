@@ -33,11 +33,11 @@
 
 ## 4. Tag (пайплайн 3.4)
 
-- [ ] 4.1 Entity `tags` (id uuid, user_id FK CASCADE, name varchar(50) NOT NULL, created_at; UNIQUE(user_id,name) по D5/D8). Верификация: build, entity отражает design.
-- [ ] 4.2 Zod-схема `tags` (строгая; name trim+lower по D4). Верификация: unit-тест нормализации.
-- [ ] 4.3 Ручная миграция `tags` (up/down: FK CASCADE, UNIQUE(user_id,name)). Верификация: `migration:run`; constraint присутствует.
-- [ ] 4.4 Проверки на живой БД: дубликат (user_id,name) отклоняется; одноимённые теги разных пользователей сосуществуют; удаление пользователя каскадно удаляет теги. Верификация: SQL-прогоны сценариев спеки.
-- [ ] 4.5 Урок §9 (UNIQUE-как-индекс, скоуп уникальности, created_at vs updated_at), ревью, коммит пайплайна.
+- [x] 4.1 Entity `tags` (id uuid, user_id FK CASCADE, name varchar(50) NOT NULL, created_at; UNIQUE(user_id,name) по D5/D8). Верификация: build, entity отражает design.
+- [x] 4.2 Zod-схема `tags` (строгая; name trim+lower по D4). Верификация: unit-тест нормализации.
+- [x] 4.3 Ручная миграция `tags` (up/down: FK CASCADE, UNIQUE(user_id,name)). Верификация: `migration:run`; constraint присутствует.
+- [x] 4.4 Проверки на живой БД: дубликат (user_id,name) отклоняется; одноимённые теги разных пользователей сосуществуют; удаление пользователя каскадно удаляет теги. Верификация: SQL-прогоны сценариев спеки.
+- [x] 4.5 Урок §9 (UNIQUE-как-индекс, скоуп уникальности, created_at vs updated_at), ревью, коммит пайплайна.
 
 ## 5. note_tags (пайплайн 3.5)
 
