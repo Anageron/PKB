@@ -48,10 +48,10 @@
 
 ## 6. note_links (пайплайн 3.6)
 
-- [ ] 6.1 Join `note_links` (составной PK(source,target), created_at, CHECK(source<>target), обе FK CASCADE, доп. индекс `(target,source)` по D7/D8). Верификация: build/миграция отражают design.
-- [ ] 6.2 Ручная миграция `note_links` (up/down: PK, CHECK, FK CASCADE, индекс). Верификация: `migration:run`; CHECK/PK/FK/индекс в БД.
-- [ ] 6.3 Проверки на живой БД: дубликат (source,target) отклоняется; A→B и B→A сосуществуют; self-link отклоняется CHECK; удаление заметки чистит связи где она source/цель; backlinks-индекс используется (EXPLAIN). Верификация: SQL-прогоны сценариев спеки.
-- [ ] 6.4 Урок §9 (самореферентная связь, направленность/backlinks, CHECK self-link), ревью, коммит пайплайна.
+- [x] 6.1 Join `note_links` (составной PK(source,target), created_at, CHECK(source<>target), обе FK CASCADE, доп. индекс `(target,source)` по D7/D8). Верификация: build/миграция отражают design.
+- [x] 6.2 Ручная миграция `note_links` (up/down: PK, CHECK, FK CASCADE, индекс). Верификация: `migration:run`; CHECK/PK/FK/индекс в БД.
+- [x] 6.3 Проверки на живой БД: дубликат (source,target) отклоняется; A→B и B→A сосуществуют; self-link отклоняется CHECK; удаление заметки чистит связи где она source/цель; backlinks-индекс используется (EXPLAIN). Верификация: SQL-прогоны сценариев спеки.
+- [x] 6.4 Урок §9 (самореферентная связь, направленность/backlinks, CHECK self-link), ревью, коммит пайплайна.
 
 ## 7. Финальная сборка (пайплайн 3.7, интеграция)
 
