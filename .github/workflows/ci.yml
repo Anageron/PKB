@@ -91,13 +91,16 @@ jobs:
           --health-retries 5
 
     # Имена/семантика переменных — контракт backend/src/config/env.schema.ts
-    # (задача 3.1). NODE_ENV/PORT не задаём: схема даёт им safe-дефолты.
+    # (задача 3.1, фаза 4 — задача 1.4). NODE_ENV/PORT не задаём: схема даёт
+    # им safe-дефолты. JWT_ACCESS_SECRET обязателен (≥32, не заглушка из
+    # .env.example): фиктивная константа для ephemeral-раннера, не секрет.
     env:
       POSTGRES_HOST: 127.0.0.1
       POSTGRES_PORT: "5432"
       POSTGRES_USER: pkb_ci
       POSTGRES_PASSWORD: pkb-ci-placeholder-not-a-secret
       POSTGRES_DB: pkb
+      JWT_ACCESS_SECRET: pkb-ci-only-jwt-access-secret-0123456789abcdef
 
     steps:
       - uses: actions/checkout@v4

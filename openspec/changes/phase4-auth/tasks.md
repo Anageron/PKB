@@ -2,14 +2,14 @@
 
 ## 1. Пайплайн 1 — зависимости, env-контракт, auth-конфиг (план 4.1, Q18)
 
-- [ ] 1.1 Установить зависимости фазы 4 без изменения `allowScripts`:
+- [x] 1.1 Установить зависимости фазы 4 без изменения `allowScripts`:
   `@nestjs/jwt`, `@nestjs/passport`, `passport`, `passport-jwt`, `@types/passport`,
   `@types/passport-jwt`, `@node-rs/argon2`, `@nestjs/throttler`, `cookie-parser`,
   `@types/cookie-parser`, `helmet`; проверить, что install-скриптов нет и lockfile чистый.
   Проверка: `npm ls` без peer-конфликтов, `allowScripts` в `package.json` не менялся,
   smoke-скрипт на Node 26 импортирует пакеты (argon2 hash/verify, passport-jwt, cookie-parser,
   helmet, throttler).
-- [ ] 1.2 Расширить `backend/src/config/env.schema.ts` ключами D6 (`JWT_ACCESS_SECRET`,
+- [x] 1.2 Расширить `backend/src/config/env.schema.ts` ключами D6 (`JWT_ACCESS_SECRET`,
   `JWT_ACCESS_TTL`, `REFRESH_SLIDING_TTL`, `REFRESH_ABSOLUTE_TTL`, `REFRESH_GRACE_WINDOW`,
   `AUTH_REGISTRATION_ENABLED`, `AUTH_CAPTCHA_ENABLED`, `AUTH_CAPTCHA_SECRET`,
   `SWAGGER_ENABLED`, `COOKIE_SECURE`, `CORS_ORIGINS`, `TRUST_PROXY`) с Zod-валидацией:
@@ -20,11 +20,11 @@
   production `COOKIE_SECURE=false` и `TRUST_PROXY=true` запрещены; `TRUST_PROXY` — `false`/
   `true`/целое ≥0 (вне production `true` допустим). Проверка: unit-тесты покрывают дефолты,
   валидные/невалидные значения, слабый секрет и fail-fast prod-правила с именем ключа.
-- [ ] 1.3 Добавить `auth.config.ts` (парсер длительностей `s/m/h/d` → секунды, резолв
+- [x] 1.3 Добавить `auth.config.ts` (парсер длительностей `s/m/h/d` → секунды, резолв
   дефолтов по `NODE_ENV`, `CORS_ORIGINS` → `Set`, `issuer='pkb'`/`audience='pkb-api'`,
   разбор `TRUST_PROXY`, признак «CAPTCHA включена без адаптера»). Проверка: unit-тесты
   парсера и резолва (dev/prod, границы, невалидный формат, `TRUST_PROXY=1/false`).
-- [ ] 1.4 Обновить `backend/.env.example` (новые ключи с комментариями и
+- [x] 1.4 Обновить `backend/.env.example` (новые ключи с комментариями и
   плейсхолдером-примером секрета, который схема отклоняет), раздел env в
   `backend/README.md` (генерация `JWT_ACCESS_SECRET`, prod-правила) и env e2e-job в
   `.github/workflows/ci.yml` (не-placeholder `JWT_ACCESS_SECRET` ≥32 фиктивной

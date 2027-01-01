@@ -153,11 +153,55 @@ npm run start:prod
 Бизнес-маршруты лежат под префиксом `/api`; `/health` — исключение: пробник держат вне
 API-пространства, чтобы мониторингу не нужно было знать версию и префикс.
 
+### Конфигурация (env)
+
 Конфигурация читается из `.env` и валидируется Zod-схемой при старте: отсутствие или
 некорректность обязательной переменной прерывает запуск до открытия порта (в сообщении —
-имя переменной). Ключи: `POSTGRES_*` — контракт подключения (обязательные), `PORT`
-(по умолчанию 3000), `NODE_ENV` (`development`/`production`/`test`), `LOG_LEVEL`
-(уровень pino, необязательный).
+имя переменной). Полный список ключей совпадает с `src/config/env.schema.ts`, шаблон —
+`.env.example`.
+
+База данных и приложение:
+
+| Ключ | Что задаёт | По умолчанию |
+|---|---|---|
+| `POSTGRES_HOST` | хост PostgreSQL | обязателен |
+| `POSTGRES_PORT` | порт PostgreSQL (1–65535) | обязателен |
+| `POSTGRES_USER` | пользователь PostgreSQL | обязателен |
+| `POSTGRES_PASSWORD` | пароль PostgreSQL | обязателен |
+| `POSTGRES_DB` | имя базы | обязателен |
+| `PORT` | порт HTTP-сервера (1–65535) | `3000` |
+| `NODE_ENV` | `development` / `production` / `test` | `development` |
+| `LOG_LEVEL` | уровень pino (`fatal`…`trace`) | по окружению: dev/test `debug`, prod `info` |
+
+Аутентификация и безопасность (Фаза 4):
+
+| Ключ | Что задаёт | По умолчанию |
+|---|---|---|
+| `JWT_ACCESS_SECRET` | секрет подписи access-JWT (HS256): обязателен, ≥32 символов и ≥8 различных; заглушка из `.env.example`, `changeme`/`secret` отклоняются | — (обязателен) |
+| `JWT_ACCESS_TTL` | срок access-токена, `<целое><s\|m\|h\|d>` | `15m` |
+| `REFRESH_SLIDING_TTL` | скользящий срок refresh-сессии | `7d` |
+| `REFRESH_ABSOLUTE_TTL` | абсолютный потолок сессии от входа | `30d` |
+| `REFRESH_GRACE_WINDOW` | grace-окно для предыдущего refresh-токена | `30s` |
+| `AUTH_REGISTRATION_ENABLED` | kill switch регистрации (`true`/`false`) | `true` |
+| `AUTH_CAPTCHA_ENABLED` | включение проверки регистрации от ботов | `false` |
+| `AUTH_CAPTCHA_SECRET` | секрет провайдера CAPTCHA, ≥32 символов; обязателен при включённой проверке | — |
+| `SWAGGER_ENABLED` | доступность `/api/docs` и `/api-json` (`true`/`false`) | dev/test `true`, prod `false` |
+| `COOKIE_SECURE` | флаг `Secure` у refresh-cookie (`true`/`false`) | prod `true`, иначе `false` |
+| `CORS_ORIGINS` | точные origin-ы через запятую (без путей, `*`, `null`) | dev/test `http://localhost:5173`; prod обязателен |
+| `TRUST_PROXY` | Express `trust proxy`: `false` / `true` / целое число хопов ≥0 | `false` |
+
+Секрет для локального запуска сгенерируй командой и впиши в `backend/.env`:
+
+```bash
+openssl rand -base64 48
+```
+
+Production-правила (fail-fast при старте с именем ключа в сообщении): `JWT_ACCESS_SECRET`
+обязателен и не может быть заглушкой/слабым значением; `CORS_ORIGINS` обязателен и
+содержит только `https://` origin-ы; `COOKIE_SECURE=false` запрещён; `TRUST_PROXY=true`
+запрещён (допустимы `false` или число хопов; за Caddy укажи `1`); `AUTH_CAPTCHA_SECRET`
+обязателен и ≥32 символов при `AUTH_CAPTCHA_ENABLED=true`. Некорректный или нулевой формат
+любого TTL-ключа прерывает запуск.
 
 Логи: консоль и файл `logs/app.log` (JSON всегда). Консоль в разработке читаемая
 (pino-pretty), в остальных окружениях — тоже JSON. Уровень по умолчанию: dev/test —
