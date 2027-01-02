@@ -41,8 +41,9 @@ export function resolveLogLevel(env: LoggerEnv): Level {
  * фиксируем явно — форма закреплена спекой и задачей.
  *
  * Конвенция (аддендум A1, design.md D7): прикладные логи НЕ пишут пароли и
- * токены явно; секреты не кладём в URL и query — они сериализуются вместе с
- * req (поле url) и redact их не спасёт.
+ * токены явно. Query-строка URL, поля `query`/`params` и query из `Referer`
+ * срезаются отдельным req-сериализатором ниже (D9, query-redaction): redact
+ * их не спасает — секреты в query сериализуются как обычные поля.
  */
 const LOG_REDACT: NonNullable<Options['redact']> = {
   paths: [
@@ -52,6 +53,58 @@ const LOG_REDACT: NonNullable<Options['redact']> = {
   ],
   censor: '[Redacted]',
 };
+
+/**
+ * Форма запроса после std-сериализатора pino-std-serializers@7 (req.js):
+ * id/method/url/query/params/headers/remoteAddress/remotePort. Поля необязательны,
+ * потому что сериализатор может получить и сырой req (если pino-http не
+ * оборачивает его — wrapSerializers: false).
+ */
+interface LoggableRequest {
+  url?: unknown;
+  query?: unknown;
+  params?: unknown;
+  headers?: unknown;
+}
+
+/**
+ * Query-redaction для request-логов (спека «Редактирование чувствительных
+ * данных в логах», D9):
+ * - `url` (std-сериализатор берёт req.originalUrl/req.path) — режем на '?'
+ *   безопасным split, без парсинга URL (не падает на невалидной строке);
+ * - поля `query` и `params` удаляем целиком: pino-std-serializers копирует
+ *   req.query в лог отдельным полем (req.js:60), и одного url мало;
+ * - заголовок `referer` (Node нормализует имена к нижнему регистру) чистим
+ *   от query тем же split. std-сериализатор кладёт сюда сам объект
+ *   req.headers (req.js:88), поэтому делаем копию, а не мутируем исходный
+ *   запрос; остальные заголовки (включая секретные для redact) остаются на
+ *   месте — пути redact `req.headers.authorization/cookie` продолжают
+ *   срабатывать после сериализатора.
+ *
+ * pino-http по умолчанию оборачивает кастомный `serializers.req` через
+ * wrapRequestSerializer (logger.js): на вход приходит уже результат
+ * std-сериализатора, поэтому мутируем его поля и возвращаем тот же объект.
+ */
+function redactRequestForLog(req: LoggableRequest): LoggableRequest {
+  delete req.query;
+  delete req.params;
+
+  if (typeof req.url === 'string') {
+    req.url = req.url.split('?')[0];
+  }
+
+  if (req.headers && typeof req.headers === 'object') {
+    const headers = req.headers as Record<string, unknown>;
+    if (typeof headers.referer === 'string') {
+      req.headers = {
+        ...headers,
+        referer: headers.referer.split('?')[0],
+      };
+    }
+  }
+
+  return req;
+}
 
 /**
  * Опции pino для pino-http (Params.pinoHttp в LoggerModule).
@@ -87,6 +140,9 @@ export function createPinoHttpOptions(env: LoggerEnv): Options {
   return {
     level,
     redact: LOG_REDACT,
+    serializers: {
+      req: redactRequestForLog,
+    },
     transport: {
       targets: [
         consoleTarget,

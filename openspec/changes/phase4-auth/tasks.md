@@ -35,7 +35,7 @@
 
 ## 2. Пайплайн 2 — `configureApp`, foundation-исправления (D9, foundation-исправления — план 4.2)
 
-- [ ] 2.1 Вынести `src/configure-app.ts` с `configureApp(app, env)`: глобальный фильтр,
+- [x] 2.1 Вынести `src/configure-app.ts` с `configureApp(app, env)`: глобальный фильтр,
   `StandardSchemaValidationPipe`, `cookieParser`, `setGlobalPrefix('api', {exclude:['health']})`,
   `trust proxy`, middleware `Cache-Control: no-store` для всех ответов под `/api/auth/*`
   включая ошибки; подключить в `main.ts` и перевести существующие e2e
@@ -43,7 +43,7 @@
   Swagger-gating добавляются в 7.2–7.3; до завершения 7 обвязка не production-ready).
   Проверка: существующие unit/e2e зелёные; `/health` вне `/api`; 404/ошибки/валидация не
   изменились; тест на `no-store` для успешного и ошибочного ответа `/api/auth/*`.
-- [ ] 2.2 Закрыть query-redaction: `root-not-found.ts` — `message` без query;
+- [x] 2.2 Закрыть query-redaction: `root-not-found.ts` — `message` без query;
   `AllExceptionsFilter` — для 404 внутри `/api` собирать `message` из `method + path` без
   query (Nest `NotFoundException` кладёт `originalUrl` с query); `logger.config.ts` —
   кастомный `serializers.req`: срезать query из `url`, **удалять поля `query` и `params`**
@@ -54,7 +54,7 @@
   Express + pino-http (или объект с `query`) — вся строка лога без `secret`, при этом
   `Authorization`/`Cookie`/`Set-Cookie` по-прежнему `[Redacted]`, несекретные заголовки на
   месте.
-- [ ] 2.3 Обновить `backend/README.md` (раздел тестов/обвязки, если нужно) и комментарии
+- [x] 2.3 Обновить `backend/README.md` (раздел тестов/обвязки, если нужно) и комментарии
   `main.ts`/тестов под `configureApp`. Проверка: `npm run lint`, `npm run build` и
   unit/e2e зелёные.
 

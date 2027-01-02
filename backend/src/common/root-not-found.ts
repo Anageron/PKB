@@ -25,15 +25,17 @@ export function registerRootNotFound(app: INestApplication): void {
   // use() — обёртка adapter.use(), т.е. app.use() Express: аргумент-функция
   // с arity 2 — обычный middleware, а не error-обработчик (у того 4 аргумента).
   app.use((req: Request, res: Response) => {
-    // path — без query (конвенция A1), message — как у Nest-слоя: originalUrl
-    // целиком, включая query (getRequestUrl, express-adapter.js:299-301),
-    // чтобы обе зоны отвечали одним и тем же текстом.
+    // path и message — без query (спека «Единый формат ошибок», query-redaction
+    // D9): секреты не должны попадать ни в ответ, ни в лог. Сообщение
+    // совпадает с notFound-слоем Nest («Cannot METHOD /path»), который теперь
+    // тоже очищает query в AllExceptionsFilter.
     const rawUrl = req.originalUrl ?? req.url;
+    const path = rawUrl.split('?')[0];
     const payload: ErrorPayload = {
       statusCode: 404,
-      message: `Cannot ${req.method} ${rawUrl}`,
+      message: `Cannot ${req.method} ${path}`,
       timestamp: new Date().toISOString(),
-      path: rawUrl.split('?')[0],
+      path,
     };
     logger.warn(`${req.method} ${payload.path} — ${req.ip}`);
     res.status(404).json(payload);

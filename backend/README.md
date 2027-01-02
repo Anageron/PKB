@@ -206,7 +206,8 @@ Production-правила (fail-fast при старте с именем клю�
 Логи: консоль и файл `logs/app.log` (JSON всегда). Консоль в разработке читаемая
 (pino-pretty), в остальных окружениях — тоже JSON. Уровень по умолчанию: dev/test —
 `debug`, production — `info`; `LOG_LEVEL` перекрывает. Значения заголовков
-`Authorization`/`Cookie`/`Set-Cookie` в логах редактируются (`[Redacted]`).
+`Authorization`/`Cookie`/`Set-Cookie` в логах редактируются (`[Redacted]`); query-строка
+URL, поля `query`/`params` и query в `Referer` в request-логи не пишутся.
 
 Проверки и тесты:
 
@@ -217,6 +218,12 @@ npm run test               # unit-тесты (Vitest)
 npm run test:e2e           # HTTP-тесты поверх реального приложения: нужна запущенная база
 npx tsc --noEmit -p tsconfig.json   # типы во всём проекте, включая test/
 ```
+
+HTTP-обвязка приложения вынесена в `src/configure-app.ts` (`configureApp`): глобальный
+префикс `/api` (health — вне префикса), фильтр ошибок, валидация входных данных,
+`cookie-parser`, `trust proxy` из `TRUST_PROXY`, `Cache-Control: no-store` для всех
+ответов `/api/auth/*` и Swagger. Её используют и `main.ts`, и HTTP-тесты, чтобы
+проверять тот же конвейер middleware, что в приложении.
 
 ## Документация API (Swagger)
 

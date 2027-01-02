@@ -30,11 +30,31 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const response = ctx.getResponse<Response>();
     const request = ctx.getRequest<Request>();
 
+    // Полный путь запроса без query. req.path брать нельзя: Express обрезает
+    // его до точки монтирования, и глобальный префикс /api из URL исчезает
+    // (живой прогон 03.12: 404 на /api/ давал path "/"; req.originalUrl —
+    // исходный URL, не тронутый монтированием). Query исключаем намеренно:
+    // секреты в URL — конвенция аддендума A1, в лог/ответ им места нет.
+    const path = (request.originalUrl ?? request.url ?? request.path).split(
+      '?',
+    )[0];
+
     let statusCode = 500;
     let message = 'Internal server error';
     if (exception instanceof HttpException) {
       statusCode = exception.getStatus();
       message = this.extractMessage(exception);
+      // 404 маршрутизации Nest (notFound-слой) кладёт в message originalUrl
+      // целиком, включая query («Cannot GET /api/nope?token=…», см.
+      // routes-resolver.js). Собираем сообщение заново из method + path без
+      // query (query-redaction D9); кастомные 404-сообщения не трогаем —
+      // переписываем только шаблон «Cannot <METHOD> …».
+      if (
+        statusCode === 404 &&
+        message.startsWith(`Cannot ${request.method} `)
+      ) {
+        message = `Cannot ${request.method} ${path}`;
+      }
       // 5xx-исключения (явные GatewayTimeout и т.п.) — тоже события сервера,
       // печатаем, иначе в логе останется только ответ клиенту.
       if (statusCode >= 500) {
@@ -43,7 +63,9 @@ export class AllExceptionsFilter implements ExceptionFilter {
     } else {
       // Неизвестная ошибка: оригинал (текст + стек) — только в лог.
       this.logger.error(
-        exception instanceof Error ? (exception.stack ?? exception.message) : String(exception),
+        exception instanceof Error
+          ? (exception.stack ?? exception.message)
+          : String(exception),
       );
     }
 
@@ -51,12 +73,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
       statusCode,
       message,
       timestamp: new Date().toISOString(),
-      // Полный путь запроса без query. req.path брать нельзя: Express обрезает
-      // его до точки монтирования, и глобальный префикс /api из URL исчезает
-      // (живой прогон 03.12: 404 на /api/ давал path "/"; req.originalUrl —
-      // исходный URL, не тронутый монтированием). Query исключаем намеренно:
-      // секреты в URL — конвенция аддендума A1, в лог/ответ им места нет.
-      path: (request.originalUrl ?? request.url ?? request.path).split('?')[0],
+      path,
     };
     response.status(statusCode).json(payload);
   }
@@ -73,7 +90,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
     const candidate =
       typeof raw === 'string' || Array.isArray(raw)
         ? raw
-        : (raw as { message?: string | string[] })?.message ?? exception.message;
+        : ((raw as { message?: string | string[] })?.message ??
+          exception.message);
     return Array.isArray(candidate) ? candidate.join('; ') : String(candidate);
   }
 }

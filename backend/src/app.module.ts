@@ -2,7 +2,10 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { LoggerModule } from 'nestjs-pino';
-import { createDataSourceWithRetry, createTypeOrmOptions } from './config/database.config.js';
+import {
+  createDataSourceWithRetry,
+  createTypeOrmOptions,
+} from './config/database.config.js';
 import { envSchema } from './config/env.schema.js';
 import type { Env } from './config/env.schema.js';
 import { createPinoHttpOptions } from './config/logger.config.js';
@@ -31,7 +34,7 @@ import { HealthModule } from './health/health.module.js';
       }),
     }),
     // Health check (спека «Health check», план 2.8): GET /health; маршрут
-    // вне /api за счёт exclude в setGlobalPrefix (main.ts).
+    // вне /api за счёт exclude в setGlobalPrefix (configure-app.ts).
     HealthModule,
     // Подключение к БД с повторными попытками на старте (спека «Устойчивое
     // подключение», D4 фазы 1). Координаты — только из ConfigService;

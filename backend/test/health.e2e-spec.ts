@@ -1,12 +1,11 @@
-import { INestApplication, Global, Module, StandardSchemaValidationPipe } from '@nestjs/common';
+import { INestApplication, Global, Module } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { TestingModule } from '@nestjs/testing';
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { AppModule } from '../src/app.module.js';
-import { AllExceptionsFilter } from '../src/common/all-exceptions.filter.js';
 import { registerRootNotFound } from '../src/common/root-not-found.js';
+import { configureApp } from '../src/configure-app.js';
 import { HealthModule } from '../src/health/health.module.js';
 
 // E2E health check (задача 9.3, спека «Health check»).
@@ -25,25 +24,16 @@ import { HealthModule } from '../src/health/health.module.js';
 // Запуск: npm run test:e2e (vitest.config.e2e.ts матчит *.e2e-spec.ts;
 // обычные *.spec.ts этим конфигом не запускаются).
 
-/** Обвязка как в main.ts: префикс с exclude, фильтр, пайп, swagger,
- * init → «последняя дверь» (8.4). Возвращает готовое к запросам приложение. */
+/** Обвязка как в main.ts (design.md D9): configureApp (префикс с exclude,
+ * фильтр, пайп, cookie-parser, trust proxy, no-store, swagger), init →
+ * «последняя дверь» (8.4). Возвращает готовое к запросам приложение. */
 async function createWiredApp(
   moduleRef: TestingModule,
 ): Promise<INestApplication> {
   const app = moduleRef.createNestApplication();
-  app.setGlobalPrefix('api', { exclude: ['health'] });
-  app.useGlobalFilters(new AllExceptionsFilter());
-  app.useGlobalPipes(new StandardSchemaValidationPipe());
-  const config = new DocumentBuilder()
-    .setTitle('PKB API')
-    .setDescription('REST API персональной базы знаний PKB')
-    .setVersion('1.0')
-    // Та же схема, что в main.ts: фабрика документа (ленивое сканирование
-    // после инициализации) + jsonDocumentUrl для адреса спеки.
-    .build();
-  SwaggerModule.setup('api/docs', app, () => SwaggerModule.createDocument(app, config), {
-    jsonDocumentUrl: 'api-json',
-  });
+  // env — фикстура (в AppModule реальный env уже провалидирован ConfigModule);
+  // TRUST_PROXY=false — дефолт схемы, для health-проверок значения не имеет.
+  configureApp(app, { TRUST_PROXY: 'false' });
   await app.init();
   registerRootNotFound(app);
   return app;
@@ -87,6 +77,19 @@ describe('GET /health (e2e, спека «Health check»)', () => {
     expect(res.body.path).toBe('/api/health');
   });
 
+  // Query-redaction для 404 на исключённом маршруте (задача 2.2): метод
+  // POST у /health не зарегистрирован, Nest notFound-слой (маршрут вне /api)
+  // получает originalUrl с query, а фильтр обязан собрать message/path без неё.
+  it('неверный метод /health?token=… — 404 без query в message и path', async () => {
+    const res = await request(app.getHttpServer()).post(
+      '/health?token=secret-value',
+    );
+    expect(res.status).toBe(404);
+    expect(res.body.path).toBe('/health');
+    expect(res.body.message).toBe('Cannot POST /health');
+    expect(res.text).not.toContain('secret-value');
+  });
+
   // Проверка, перенесённая из 6.1 в 9.1: первый реальный контроллер должен
   // появиться в машине-читаемой спеке — и именно без префикса /api.
   it('спека /api-json содержит путь /health вне /api', async () => {
@@ -105,7 +108,8 @@ describe('GET /health при недоступной базе (e2e, сценар�
     const deadDataSource = {
       // Так выглядит отказ пула после падения БД (живой прогон 9.2 дал
       // аналогичную ошибку pg); контроллер ловит ЛЮБУЮ ошибку query().
-      query: () => Promise.reject(new Error('Connection terminated unexpectedly')),
+      query: () =>
+        Promise.reject(new Error('Connection terminated unexpectedly')),
     } as unknown as DataSource;
 
     // Provider-ы корневой тестовой модули НЕ видны контроллерам из импортированных
@@ -115,7 +119,10 @@ describe('GET /health при недоступной базе (e2e, сценар�
     // (typeorm-core.module.js:199). Значит и мок отдаём через @Global-модуль:
     // так проверяется реальный HealthModule, а подменён только источник данных.
     @Global()
-    @Module({ providers: [{ provide: DataSource, useValue: deadDataSource }], exports: [DataSource] })
+    @Module({
+      providers: [{ provide: DataSource, useValue: deadDataSource }],
+      exports: [DataSource],
+    })
     class DeadDataSourceModule {}
 
     const moduleRef = await Test.createTestingModule({
